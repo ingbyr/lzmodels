@@ -2128,6 +2128,40 @@ test("prices DigitalOcean web search, cache TTLs and service tiers from the cata
   ]);
 });
 
+test("replaces an existing DigitalOcean long-context band below 200K instead of adding a second one", () => {
+  const model = buildDigitalOceanModel(digitalOceanModel({
+    id: "anthropic-claude-5.5-haiku",
+    name: "Anthropic Claude 5.5 Haiku",
+    pricing: {
+      input: 0.1,
+      output: 0.5,
+      cacheRead: 0.01,
+      extended: { context: 100_000, input: 0.5, output: 2.5, cacheRead: 0.05 },
+    },
+  }), {
+    name: "Anthropic Claude 5.5 Haiku",
+    release_date: "2026-10-08",
+    attachment: true,
+    reasoning: true,
+    temperature: false,
+    tool_call: true,
+    open_weights: false,
+    cost: {
+      input: 0.1,
+      output: 0.5,
+      cache_read: 0.01,
+      cache_write: 0.125,
+      tiers: [{ tier: { type: "context", size: 100_000 }, input: 0.5, output: 2.5, cache_read: 0.05, cache_write: 0.625 }],
+    },
+    limit: { context: 1_000_000, output: 128_000 },
+    modalities: { input: ["text", "image"], output: ["text"] },
+  });
+
+  expect((model as any).cost.tiers).toEqual([
+    { tier: { type: "context", size: 100_000 }, input: 0.5, output: 2.5, cache_read: 0.05, cache_write: 0.625 },
+  ]);
+});
+
 test("reads DigitalOcean long-context thresholds from untiered variant labels", () => {
   const [model] = parseDigitalOceanModels({
     models: [digitalOceanModel({ pricing: undefined })],
@@ -4465,6 +4499,19 @@ test("Chutes links Alibaba's hosted Max models to their lab files instead of wri
     expect(model).not.toHaveProperty("open_weights");
     expect(model).not.toHaveProperty("family");
   }
+});
+
+test("Chutes links an unmapped ID to the lab file whose weights are the chute's root repo", () => {
+  const ergo = buildChutesModel({ id: "Amazon-FMR/Ergo-TEE", root: "Amazon-FMR/Ergo", created: 0 }, undefined);
+  expect(ergo).toMatchObject({ base_model: "amazon/ergo-1.0" });
+  expect(ergo).not.toHaveProperty("release_date");
+
+  const glm = buildChutesModel({ id: "zai-org/GLM-5.3", root: "zai-org/GLM-5.3", created: 0 }, undefined);
+  expect(glm).toMatchObject({ base_model: "zhipuai/glm-5.3" });
+
+  // A quantized or fine-tuned repo no lab file lists stays a standalone model.
+  const unlisted = buildChutesModel({ id: "dealignai/GLM-5.3-Flash-UNCENSORED-TEE", root: "dealignai/GLM-5.3-Flash-UNCENSORED-FP8", created: 0 }, undefined);
+  expect(unlisted).not.toHaveProperty("base_model");
 });
 
 test("Chutes keeps a hand-authored base_model for a fine-tune whose ID resolves to no lab file", () => {
