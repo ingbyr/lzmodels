@@ -114,6 +114,7 @@ export const ModelFamilyValues = [
   "gte",
   "qwen-image-pro",
   "happyhorse",
+  "happywan",
   "qwen-omni",
   "qwen-embedding-flash",
   "qwen-coder-flash",
@@ -379,6 +380,9 @@ export const ModelFamilyValues = [
   // Sarvam
   "sarvam",
   "sarvam-prism",
+
+  // Gnani AI
+  "evon",
 
   // Falcon
   "falcon",
@@ -648,6 +652,7 @@ export const ModelFamilyValues = [
   "apodex-mini",
   "arrow",
   "assemblyai-universal",
+  "assemblyai-tts",
   "asure",
   "aya",
   "aya-tiny",
@@ -670,6 +675,7 @@ export const ModelFamilyValues = [
   "cohere-rerank-fast",
   "cohere-rerank-pro",
   "cohere-transcribe",
+  "cohere-transcribe-nano",
   "command-a-plus",
   "command-r-plus",
   "csm",
