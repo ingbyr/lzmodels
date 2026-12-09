@@ -136,6 +136,7 @@ export const ModelFamilyValues = [
   "qwen-omni-realtime",
   "qwen-livetranslate",
   "qwen-tts",
+  "qwen-decision",
 
   // DeepReinforce
   "ornith",
@@ -622,6 +623,7 @@ export const ModelFamilyValues = [
   "mimo-pro-free",
   "minimax-m-flash-free",
   "minimax-m-free",
+  "muse-ember-free",
   "muse-glimmer-free",
   "muse-spark-free",
   "nemotron-embed-free",
