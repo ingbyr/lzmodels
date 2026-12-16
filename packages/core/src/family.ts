@@ -144,6 +144,8 @@ export const ModelFamilyValues = [
   // DeepSeek
   "deepseek",
   "deepseek-flash",
+  "deepseek-flash-fast",
+  "deepseek-flash-ultra-fast",
   "deepseek-ocr",
   "deepseek-pro",
   "deepseek-r",
@@ -734,6 +736,7 @@ export const ModelFamilyValues = [
   "jamba-large",
   "jamba-mini",
   "jev",
+  "juice",
   "kev",
   "kokoro",
   "kolibri",
