@@ -176,6 +176,8 @@ export const ModelFamilyValues = [
   "mistral-large",
   "mistral-medium",
   "mistral-small",
+  "mistral-flash",
+  "mistral-nano",
   "mistral-nemo",
   "ministral",
   "codestral",
@@ -238,6 +240,9 @@ export const ModelFamilyValues = [
   "minimax-speech",
   "minimax-asr",
   "hailuo",
+
+  // SenseTime SenseNova
+  "sensenova-flash",
 
   // Hunyuan
   "hunyuan",
@@ -834,6 +839,7 @@ export const ModelFamilyValues = [
   "pplx-decider-flash",
   "pplx-embed",
   "pplx-embed-context",
+  "raven",
   "recraft-creative-upscale",
   "recraft-crisp-upscale",
   "recraft-flash",

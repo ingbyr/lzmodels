@@ -15,8 +15,8 @@ base_url = "https://api.saygm.com/v1"
 sdk = { aisdk = "@ai-sdk/anthropic", opencodeai = "@opencode/ai/providers/anthropic-compatible" }
 
 [cost.text.input]
-price = 4.635
-cache = { read = 0.4635, write = { "5m" = 5.79375, "1h" = 9.27 } }
+price = 3.3475
+cache = { read = 0.33475, write = { "5m" = 4.184375, "1h" = 6.695 } }
 
 [cost.text.output]
-price = 23.175
+price = 16.7375
