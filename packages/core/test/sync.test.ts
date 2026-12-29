@@ -5041,6 +5041,7 @@ test("Chutes links hosted closed-weight and variant models to their lab files in
     ["Qwen/Qwen3.8-Max-0902", "alibaba/qwen3.8-max-0902"],
     ["Qwen/Qwen3.8-Flash", "alibaba/qwen3.8-flash"],
     ["zai-org/GLM-5.3-Prime", "zhipuai/glm-5.3"],
+    ["mistralai/Mistral-Nemo-Instruct-2407-TEE", "mistral/mistral-nemo"],
   ] as const) {
     const model = buildChutesModel({ id, created: 0, pricing: { prompt: 1.5, completion: 4.5 } }, undefined);
     expect(model).toMatchObject({ base_model: base });
@@ -5384,6 +5385,12 @@ test("overrides OpenRouter reasoning metadata that the upstream API rejects or o
     reasoning: { mandatory: true },
   }), { reasoning: true, reasoning_options: [{ type: "budget_tokens", min: 128, max: 32_768 }] });
   expect(gemini.reasoning_options).toEqual([{ type: "budget_tokens", min: 128, max: 32_768 }]);
+
+  const cohere = buildOpenRouterModel(openRouterModel({
+    id: "cohere/command-a-plus",
+    reasoning: { mandatory: false },
+  }), { reasoning: true, reasoning_options: [{ type: "toggle" }] });
+  expect(cohere.reasoning_options).toEqual([]);
 });
 
 test("clears stale OpenRouter reasoning options when API reports mandatory reasoning with no controls", () => {
@@ -9088,8 +9095,16 @@ test("prices OpenRouter media models in each type's cost unit", () => {
     text: { input: { price: 2.5 }, output: { price: 10 } },
     audio: { input: { price: 2.5 } },
   });
-  // Embeddings: per token, with image and audio input prices when set.
+  // Embeddings: per token, with image (or image_token fallback) and audio input prices when set.
   expect(cost("embedding", { prompt: "0.0000002", completion: "0", image: "0.00000045", audio: "0" })).toEqual({
+    text: { input: { price: 0.2 } },
+    image: { input: { price: 0.45 } },
+  });
+  expect(cost("embedding", { prompt: "0.00000012", completion: "0", image_token: "0.0000004" })).toEqual({
+    text: { input: { price: 0.12 } },
+    image: { input: { price: 0.4 } },
+  });
+  expect(cost("embedding", { prompt: "0.0000002", completion: "0", image: "0.00000045", image_token: "0.0000004" })).toEqual({
     text: { input: { price: 0.2 } },
     image: { input: { price: 0.45 } },
   });
@@ -9698,8 +9713,34 @@ test("keeps the file's video cost when no OpenRouter video SKU can be read", () 
   expect(videoSkuNotices("runway/aleph-2", skus)).toEqual([
     "runway/aleph-2: no video price can be read from its pricing SKUs (cents_per_second_output, minimum_cents_per_generation), so the file's video cost is kept",
   ]);
-  // Long-video rates (HeyGen Video's long_*) have no published threshold, so no price either.
-  expect(videoCostOf({ duration_seconds_480p: "0.02", long_duration_seconds_480p: "0.02" })).toBeUndefined();
+  // Long-video rates (HeyGen Video's long_*) have no published threshold: reject when they differ
+  // from the base SKU or have no matching base SKU, and allow when priced identically to the base.
+  expect(videoCostOf({ duration_seconds_480p: "0.02", long_duration_seconds_480p: "0.03" })).toBeUndefined();
+  expect(videoCostOf({ long_duration_seconds_480p: "0.02" })).toBeUndefined();
+  expect(videoCostOf({ duration_seconds_480p: "0.02", long_duration_seconds_768p: "0.02" })).toBeUndefined();
+  const equalLong = {
+    duration_seconds_480p: "0.02",
+    duration_seconds_768p: "0.035",
+    reference_input_images: "0.04",
+    reference_duration_seconds_480p: "0.025",
+    long_duration_seconds_480p: "0.02",
+    long_duration_seconds_768p: "0.0350",
+    long_reference_duration_seconds_480p: "0.025",
+  };
+  expect(videoCostOf(equalLong)).toEqual({
+    image: { input: { unit: "image", price: 0.04 } },
+    video: {
+      output: {
+        unit: "second",
+        price: 0.02,
+        overrides: [
+          { when: { resolution: { equals: "768p" } }, price: 0.035 },
+          { when: { resolution: { equals: "480p" }, mode: { equals: "reference-to-video" } }, price: 0.025 },
+        ],
+      },
+    },
+  });
+  expect(videoSkuNotices("heygen/heygen-video-1", equalLong)).toEqual([]);
 });
 
 test("keeps the file's video cost on OpenRouter chat models whose video SKUs can't be read", () => {
@@ -10807,6 +10848,34 @@ test("Kilo sync keeps the catalog display name on linked files", () => {
   // A linked file that inherits the lab's name keeps inheriting it.
   const unnamed = { base_model } as ExistingModel;
   expect(buildKiloModel(model!, unnamed, undefined, unnamed)).not.toHaveProperty("name");
+});
+
+test("Kilo sync overrides reasoning metadata for cohere/command-a-plus", () => {
+  const [model] = kilo.parseModels({
+    data: [{
+      id: "cohere/command-a-plus",
+      name: "Cohere: Command A+",
+      created: 1_790_102_896,
+      context_length: 192_000,
+      architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] },
+      pricing: { prompt: "0.0000003", completion: "0.0000015", input_cache_read: "0.00000015" },
+      top_provider: { context_length: 192_000, max_completion_tokens: 64_000 },
+      supported_parameters: ["reasoning", "include_reasoning", "tools", "structured_outputs"],
+      inference_provider_ids: ["cohere"],
+      opencode: {
+        variants: {
+          instant: { reasoning: { enabled: false, effort: "none" } },
+          thinking: { reasoning: { enabled: true, effort: "high" } },
+        },
+      },
+    }],
+  });
+  const existing = {
+    base_model: "cohere/command-a-plus-05-2026",
+    reasoning: true,
+    reasoning_options: [{ type: "effort", values: ["none", "high"] }],
+  } as ExistingModel;
+  expect(buildKiloModel(model!, existing).reasoning_options).toEqual([]);
 });
 
 test("OpenRouter and Kilo syncs drop the lab's input when the served context is smaller", () => {
